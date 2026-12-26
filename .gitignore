@@ -1,0 +1,27 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node / Expo / Vite
+node_modules/
+.expo/
+dist/
+build/
+*.tsbuildinfo
+
+# Native builds & local DBs
+*.apk
+*.aab
+*.db
+*.sqlite
+mobile-app/android/
+mobile-app/ios/
+backend/uploads/
