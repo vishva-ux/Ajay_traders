@@ -17,11 +17,8 @@ dist/
 build/
 *.tsbuildinfo
 
-# Native builds & local DBs
-*.apk
-*.aab
+# Local DBs & uploads
+.DS_Store
 *.db
 *.sqlite
-mobile-app/android/
-mobile-app/ios/
 backend/uploads/

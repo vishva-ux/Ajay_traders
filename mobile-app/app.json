@@ -29,10 +29,15 @@
           "cameraPermission": "Allow Ajay Traders Billing to use the camera to capture product photos."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }

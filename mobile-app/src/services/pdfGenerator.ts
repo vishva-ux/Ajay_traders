@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import * as FileSystem from "expo-file-system";
@@ -132,6 +133,18 @@ export async function printInvoiceA4(invoice: Invoice, biz: BusinessSettings): P
 
 export async function generateAndShareInvoicePdf(invoice: Invoice, biz: BusinessSettings): Promise<string> {
   const html = buildInvoiceHtml(invoice, biz);
+  if (Platform.OS === "web") {
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      win.print();
+    } else {
+      await Print.printAsync({ html });
+    }
+    return "";
+  }
   const { uri } = await Print.printToFileAsync({ html });
   const targetUri = `${FileSystem.documentDirectory}${invoice.invoice_number}.pdf`;
   await FileSystem.copyAsync({ from: uri, to: targetUri });

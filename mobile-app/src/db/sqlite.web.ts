@@ -56,7 +56,7 @@ function loadState(): WebDbState {
       default_tax_type: "CGST_SGST",
       invoice_prefix: "AT-",
       next_invoice_seq: 1,
-      api_base_url: "http://localhost:8000",
+      api_base_url: process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:8000",
     },
   };
   saveState(initial);

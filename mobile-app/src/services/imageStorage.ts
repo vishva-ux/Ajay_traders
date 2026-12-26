@@ -1,7 +1,8 @@
+import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 
-const PRODUCT_IMG_DIR = `${FileSystem.documentDirectory}product_images/`;
+const PRODUCT_IMG_DIR = `${FileSystem.documentDirectory ?? ""}product_images/`;
 
 async function ensureDir() {
   const info = await FileSystem.getInfoAsync(PRODUCT_IMG_DIR);
@@ -11,6 +12,9 @@ async function ensureDir() {
 }
 
 async function persistLocally(tempUri: string, productId: string): Promise<string> {
+  if (Platform.OS === "web" || !FileSystem.documentDirectory) {
+    return tempUri;
+  }
   await ensureDir();
   const ext = tempUri.split(".").pop()?.split("?")[0] || "jpg";
   const dest = `${PRODUCT_IMG_DIR}${productId}_${Date.now()}.${ext}`;
@@ -48,7 +52,7 @@ export async function captureProductPhotoFromCamera(productId: string): Promise<
 }
 
 export async function removeLocalPhoto(uri: string | null | undefined): Promise<void> {
-  if (!uri) return;
+  if (!uri || Platform.OS === "web" || !FileSystem.documentDirectory) return;
   try {
     const info = await FileSystem.getInfoAsync(uri);
     if (info.exists) {

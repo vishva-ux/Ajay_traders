@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import NetInfo from "@react-native-community/netinfo";
 import {
   fetchPendingInvoices,
@@ -46,11 +47,17 @@ export async function syncAllPending(): Promise<{ syncedInvoices: number; failed
           let remoteUrl: string | null = null;
           if (p.local_image_uri) {
             const form = new FormData();
-            form.append("file", {
-              uri: p.local_image_uri,
-              name: `${p.id}.jpg`,
-              type: "image/jpeg",
-            } as unknown as Blob);
+            if (Platform.OS === "web") {
+              const blobResp = await fetch(p.local_image_uri);
+              const blob = await blobResp.blob();
+              form.append("file", blob, `${p.id}.jpg`);
+            } else {
+              form.append("file", {
+                uri: p.local_image_uri,
+                name: `${p.id}.jpg`,
+                type: "image/jpeg",
+              } as unknown as Blob);
+            }
             const imgRes = await fetch(`${baseUrl}/api/products/${p.id}/image`, {
               method: "POST",
               body: form,
