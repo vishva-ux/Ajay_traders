@@ -1,7 +1,7 @@
 import uuid
 from sqlalchemy.orm import Session
 
-from app.auth import hash_password
+from app.auth import hash_password, verify_password
 from app.config import get_settings
 from app.models import AdminUser, BusinessSetting, Category, Product
 
@@ -88,8 +88,9 @@ def seed_initial_data(db: Session) -> None:
     if not db.query(BusinessSetting).filter(BusinessSetting.id == 1).first():
         db.add(BusinessSetting(id=1))
 
-    # 2. Admin user
-    if not db.query(AdminUser).filter(AdminUser.username == settings.ADMIN_USERNAME).first():
+    # 2. Admin user (keep password synced with ADMIN_PASSWORD env var on startup)
+    admin_user = db.query(AdminUser).filter(AdminUser.username == settings.ADMIN_USERNAME).first()
+    if not admin_user:
         db.add(
             AdminUser(
                 username=settings.ADMIN_USERNAME,
@@ -97,6 +98,9 @@ def seed_initial_data(db: Session) -> None:
                 is_active=True,
             )
         )
+    elif not verify_password(settings.ADMIN_PASSWORD, admin_user.password_hash):
+        admin_user.password_hash = hash_password(settings.ADMIN_PASSWORD)
+        admin_user.is_active = True
 
     # 3. Categories
     cat_map: dict[str, Category] = {}
