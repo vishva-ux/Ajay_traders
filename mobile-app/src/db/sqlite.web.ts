@@ -19,10 +19,30 @@ interface WebDbState {
   settings: BusinessSettings;
 }
 
+const DEFAULT_API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_BASE_URL || "https://ajay-traders.onrender.com";
+
 function loadState(): WebDbState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as WebDbState;
+    if (raw) {
+      const parsed = JSON.parse(raw) as WebDbState;
+      const isHosted =
+        typeof window !== "undefined" &&
+        window.location.hostname !== "localhost" &&
+        window.location.hostname !== "127.0.0.1";
+      if (
+        isHosted &&
+        (!parsed.settings?.api_base_url ||
+          parsed.settings.api_base_url.includes("localhost") ||
+          parsed.settings.api_base_url.includes("127.0.0.1") ||
+          parsed.settings.api_base_url.includes("10.0.2.2"))
+      ) {
+        parsed.settings.api_base_url = DEFAULT_API_BASE_URL;
+        saveState(parsed);
+      }
+      return parsed;
+    }
   } catch {
     // Ignore parse errors
   }
@@ -56,7 +76,7 @@ function loadState(): WebDbState {
       default_tax_type: "CGST_SGST",
       invoice_prefix: "AT-",
       next_invoice_seq: 1,
-      api_base_url: process.env.EXPO_PUBLIC_API_BASE_URL || "http://localhost:8000",
+      api_base_url: DEFAULT_API_BASE_URL,
     },
   };
   saveState(initial);

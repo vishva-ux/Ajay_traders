@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
 import { fetchSettings, updateSettings } from "@/src/db/sqlite";
@@ -33,6 +33,14 @@ export default function SettingsScreen() {
     }
   }, [settings]);
 
+  const notify = (title: string, msg: string) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n\n${msg}`);
+    } else {
+      Alert.alert(title, msg);
+    }
+  };
+
   const handleSave = async () => {
     const gstNum = parseFloat(defaultGst) || 18;
     const saved = await updateSettings({
@@ -43,20 +51,22 @@ export default function SettingsScreen() {
       gstin: gstin.trim(),
       default_gst_rate: gstNum,
       invoice_prefix: prefix.trim() || "AT-",
-      api_base_url: apiUrl.trim() || "http://10.0.2.2:8000",
+      api_base_url: apiUrl.trim() || "https://ajay-traders.onrender.com",
     });
     setGstRate(saved.default_gst_rate);
     setTaxType(saved.default_tax_type);
     queryClient.invalidateQueries({ queryKey: ["settings"] });
-    Alert.alert("Saved", "Business and sync settings updated.");
+    notify("Saved", "Business and sync settings updated.");
   };
 
   const handleSyncNow = async () => {
     const res = await syncAllPending();
     queryClient.invalidateQueries();
-    Alert.alert(
-      "Sync Complete",
-      `Synced invoices: ${res.syncedInvoices}\nFailed: ${res.failedInvoices}`
+    notify(
+      res.error ? "Sync Error" : "Sync Complete",
+      res.error
+        ? res.error
+        : `Synced invoices: ${res.syncedInvoices}\nFailed: ${res.failedInvoices}`
     );
   };
 

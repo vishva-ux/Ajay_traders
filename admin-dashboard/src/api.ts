@@ -1,4 +1,10 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000").replace(/\/+$/, "");
+const DEFAULT_API =
+  typeof window !== "undefined" &&
+  window.location.hostname !== "localhost" &&
+  window.location.hostname !== "127.0.0.1"
+    ? "https://ajay-traders.onrender.com"
+    : "http://localhost:8000";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || DEFAULT_API).replace(/\/+$/, "");
 
 export function getToken(): string | null {
   return localStorage.getItem("ajay_admin_token");

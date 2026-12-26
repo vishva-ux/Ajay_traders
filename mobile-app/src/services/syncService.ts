@@ -10,17 +10,28 @@ import {
 
 let isSyncing = false;
 
-export async function syncAllPending(): Promise<{ syncedInvoices: number; failedInvoices: number }> {
+export async function syncAllPending(): Promise<{
+  syncedInvoices: number;
+  failedInvoices: number;
+  error?: string;
+}> {
   if (isSyncing) return { syncedInvoices: 0, failedInvoices: 0 };
 
-  const net = await NetInfo.fetch();
-  if (!net.isConnected) {
-    return { syncedInvoices: 0, failedInvoices: 0 };
+  if (Platform.OS === "web") {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return { syncedInvoices: 0, failedInvoices: 0, error: "You appear to be offline." };
+    }
+  } else {
+    const net = await NetInfo.fetch();
+    if (!net.isConnected) {
+      return { syncedInvoices: 0, failedInvoices: 0, error: "No internet connection." };
+    }
   }
 
   isSyncing = true;
   let syncedInvoices = 0;
   let failedInvoices = 0;
+  let lastError: string | undefined;
 
   try {
     const settings = await fetchSettings();
@@ -129,17 +140,18 @@ export async function syncAllPending(): Promise<{ syncedInvoices: number; failed
           }
         }
       } else {
+        lastError = `Server returned HTTP ${res.status}`;
         for (const inv of pending) {
           await markInvoiceSyncStatus(inv.id, "failed", `HTTP ${res.status}`);
           failedInvoices += 1;
         }
       }
     }
-  } catch {
-    // Network unreachable — keep pending for automatic retry
+  } catch (err) {
+    lastError = (err as Error)?.message || "Could not reach backend server.";
   } finally {
     isSyncing = false;
   }
 
-  return { syncedInvoices, failedInvoices };
+  return { syncedInvoices, failedInvoices, error: lastError };
 }

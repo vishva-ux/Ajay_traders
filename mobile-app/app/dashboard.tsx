@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
@@ -17,6 +17,8 @@ function getGreeting(): string {
 
 export default function DashboardScreen() {
   const router = useRouter();
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const { data: stats, refetch: refetchStats } = useQuery({
     queryKey: ["dashboard-stats"],
@@ -36,9 +38,26 @@ export default function DashboardScreen() {
   );
 
   const handleManualSync = async () => {
-    await syncAllPending();
-    refetchStats();
-    refetchInvoices();
+    if (syncing) return;
+    setSyncing(true);
+    setSyncMsg("Syncing with cloud server...");
+    try {
+      const res = await syncAllPending();
+      await refetchStats();
+      await refetchInvoices();
+      if (res.error) {
+        setSyncMsg(`Sync failed: ${res.error}`);
+      } else if (res.syncedInvoices > 0) {
+        setSyncMsg(`Synced ${res.syncedInvoices} invoice(s) successfully!`);
+      } else if (res.failedInvoices > 0) {
+        setSyncMsg(`${res.failedInvoices} invoice(s) failed to sync.`);
+      } else {
+        setSyncMsg("All invoices are up to date.");
+      }
+    } finally {
+      setSyncing(false);
+      setTimeout(() => setSyncMsg(null), 5000);
+    }
   };
 
   const todayFormatted = new Date().toLocaleDateString("en-IN", {
@@ -64,18 +83,25 @@ export default function DashboardScreen() {
 
         <TouchableOpacity
           onPress={handleManualSync}
+          disabled={syncing}
           className="flex-row items-center gap-1.5 bg-white/15 px-3 py-1.5 rounded-full"
         >
           <Ionicons
-            name={stats?.pendingSyncCount ? "cloud-upload-outline" : "cloud-done-outline"}
+            name={syncing ? "sync-outline" : stats?.pendingSyncCount ? "cloud-upload-outline" : "cloud-done-outline"}
             size={16}
             color="#FFFFFF"
           />
           <Text className="text-white text-xs font-semibold">
-            {stats?.pendingSyncCount ? `${stats.pendingSyncCount} Pending` : "Synced"}
+            {syncing ? "Syncing..." : stats?.pendingSyncCount ? `${stats.pendingSyncCount} Pending` : "Synced"}
           </Text>
         </TouchableOpacity>
       </View>
+
+      {syncMsg ? (
+        <View className="bg-blue-600 px-4 py-2">
+          <Text className="text-white text-xs font-semibold text-center">{syncMsg}</Text>
+        </View>
+      ) : null}
 
       {/* Main Content */}
       <ScrollView className="flex-1 bg-bgLight rounded-t-3xl px-4 pt-5" contentContainerStyle={{ paddingBottom: 32 }}>
